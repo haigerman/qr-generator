@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR-Code Generator</title>
+  <meta name="description" content="QR-Codes direkt im Browser erstellen – mit Farben, Logo und runden Punkten.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%234338ca'/%3E%3Cpath d='M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h2v2H9zM11 11h2v2h-2z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>QR-Code Generator</h1>
+    <p>Text oder Adresse eingeben, den Rest erledigt die Vorschau. Alles läuft lokal im Browser, es wird nichts hochgeladen.</p>
+  </header>
+
+  <main class="layout">
+    <section class="controls" aria-label="Einstellungen">
+
+      <!-- Inhalt -->
+      <div class="card card-data">
+        <label class="card-title" for="data">Adresse oder Text</label>
+        <textarea id="data" rows="3" placeholder="https://www.beispiel.de" autocomplete="off" spellcheck="false"></textarea>
+        <div class="hint-row">
+          <span id="data-hint" class="hint">Links, Text, Telefonnummern, E-Mail-Adressen …</span>
+          <span id="data-count" class="hint"></span>
+        </div>
+      </div>
+
+      <!-- Muster -->
+      <div class="card">
+        <h2 class="card-title">Muster</h2>
+        <div class="tiles" id="dots-tiles" role="radiogroup" aria-label="Muster der Punkte"></div>
+      </div>
+
+      <!-- Ecken -->
+      <div class="card">
+        <h2 class="card-title">Ecken</h2>
+        <h3 class="sub-title">Rahmen</h3>
+        <div class="tiles tiles-small" id="corner-square-tiles" role="radiogroup" aria-label="Rahmen der Ecken"></div>
+        <h3 class="sub-title">Mitte</h3>
+        <div class="tiles tiles-small" id="corner-dot-tiles" role="radiogroup" aria-label="Mitte der Ecken"></div>
+      </div>
+
+      <!-- Farben -->
+      <div class="card">
+        <h2 class="card-title">Farben</h2>
+
+        <div class="presets" id="presets" aria-label="Farbvorlagen"></div>
+
+        <div class="field-grid">
+          <label class="field">
+            <span>Code</span>
+            <span class="color-input"><input type="color" id="fg"><code id="fg-hex"></code></span>
+          </label>
+          <label class="field">
+            <span>Hintergrund</span>
+            <span class="color-input"><input type="color" id="bg"><code id="bg-hex"></code></span>
+          </label>
+        </div>
+
+        <label class="check"><input type="checkbox" id="gradient"> Farbverlauf</label>
+        <div class="field-grid indent" id="gradient-options" hidden>
+          <label class="field">
+            <span>Zweite Farbe</span>
+            <span class="color-input"><input type="color" id="fg2"><code id="fg2-hex"></code></span>
+          </label>
+          <label class="field">
+            <span>Art</span>
+            <select id="gradient-type">
+              <option value="linear">Linear (diagonal)</option>
+              <option value="radial">Kreisförmig</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="check"><input type="checkbox" id="corner-color-on"> Eigene Farbe für die Ecken</label>
+        <div class="field-grid indent" id="corner-color-options" hidden>
+          <label class="field">
+            <span>Ecken</span>
+            <span class="color-input"><input type="color" id="corner-color"><code id="corner-color-hex"></code></span>
+          </label>
+        </div>
+
+        <label class="check"><input type="checkbox" id="transparent"> Transparenter Hintergrund (für PNG und SVG)</label>
+
+        <p class="warning" id="contrast-warning" hidden></p>
+      </div>
+
+      <!-- Logo -->
+      <div class="card">
+        <h2 class="card-title">Logo oder Bild</h2>
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Bild auswählen oder hierher ziehen">
+          <input type="file" id="logo-input" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif" hidden>
+          <div class="dropzone-empty" id="dropzone-empty">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <strong>Bild hochladen</strong>
+            <span>Klicken oder Datei hierher ziehen · PNG, JPG, SVG, WebP</span>
+          </div>
+          <div class="dropzone-filled" id="dropzone-filled" hidden>
+            <img id="logo-thumb" alt="Gewähltes Logo">
+            <span id="logo-name"></span>
+            <button type="button" class="btn btn-ghost" id="logo-remove">Entfernen</button>
+          </div>
+        </div>
+
+        <div id="logo-options" hidden>
+          <label class="field range">
+            <span>Größe <output id="logo-size-out"></output></span>
+            <input type="range" id="logo-size" min="0.1" max="0.5" step="0.01">
+          </label>
+          <label class="field range">
+            <span>Abstand zum Muster <output id="logo-margin-out"></output></span>
+            <input type="range" id="logo-margin" min="0" max="20" step="1">
+          </label>
+          <label class="check"><input type="checkbox" id="logo-hide-dots"> Punkte hinter dem Logo ausblenden</label>
+          <p class="hint">Mit Logo wird automatisch die höchste Fehlerkorrektur (H) verwendet, damit der Code lesbar bleibt.</p>
+        </div>
+      </div>
+
+      <!-- Erweitert -->
+      <details class="card">
+        <summary class="card-title">Weitere Einstellungen</summary>
+        <div class="field-grid">
+          <label class="field">
+            <span>Form</span>
+            <select id="shape">
+              <option value="square">Quadratisch</option>
+              <option value="circle">Rund</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Fehlerkorrektur</span>
+            <select id="ecl">
+              <option value="auto">Automatisch</option>
+              <option value="L">L – 7 %</option>
+              <option value="M">M – 15 %</option>
+              <option value="Q">Q – 25 %</option>
+              <option value="H">H – 30 %</option>
+            </select>
+          </label>
+        </div>
+        <label class="field range">
+          <span>Rand <output id="margin-out"></output></span>
+          <input type="range" id="margin" min="0" max="15" step="1">
+        </label>
+        <label class="field range">
+          <span>Hintergrund abrunden <output id="round-out"></output></span>
+          <input type="range" id="round" min="0" max="0.5" step="0.05">
+        </label>
+        <button type="button" class="btn btn-ghost" id="reset">Alles zurücksetzen</button>
+      </details>
+    </section>
+
+    <aside class="preview-col" aria-label="Vorschau">
+      <div class="card preview-card">
+        <div class="preview-stage" id="preview-stage">
+          <div id="preview" class="preview"></div>
+          <div id="preview-empty" class="preview-empty">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2v2h-2zM18 14h2v2h-2z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+            <span>Hier erscheint die Vorschau, sobald du etwas eingibst.</span>
+          </div>
+        </div>
+
+        <div class="scan-status" id="scan-status" data-state="idle" aria-live="polite">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="scan-text">Noch kein Inhalt</span>
+        </div>
+
+        <div class="export">
+          <label class="field">
+            <span>Exportgröße</span>
+            <select id="export-size">
+              <option value="512">512 × 512 px</option>
+              <option value="1024">1024 × 1024 px</option>
+              <option value="2048">2048 × 2048 px</option>
+              <option value="4096">4096 × 4096 px</option>
+            </select>
+          </label>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" data-download="png">PNG</button>
+            <button type="button" class="btn" data-download="svg">SVG</button>
+            <button type="button" class="btn" data-download="jpeg">JPG</button>
+            <button type="button" class="btn" id="copy">Kopieren</button>
+          </div>
+          <p class="hint">SVG lässt sich verlustfrei skalieren und eignet sich für den Druck.</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    Erstellt mit <a href="https://github.com/kozakdenys/qr-code-styling">qr-code-styling</a> und <a href="https://github.com/cozmo/jsQR">jsQR</a>.
+  </footer>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="vendor/qr-code-styling.js"></script>
+  <script src="vendor/jsQR.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
